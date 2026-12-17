@@ -1104,9 +1104,13 @@
             });
             for(let i=0; i<4; i++){ newDeck.push({color: 'wild', value: 'wild'}); newDeck.push({color: 'wild', value: 'draw4'}); }
             if(selectedMode === 'plus100') {
-                ['draw5','draw10','draw50','draw100','draw500','draw1000'].forEach(v => {
-                    newDeck.push({color:'wild', value:v}); newDeck.push({color:'wild', value:v});
-                });
+                // [FIX] 카카오스 모드 확률 조정 (+500, +1000은 희귀하게, +5와 +10은 더 자주 나오게 밸런스 패치)
+                for(let i=0; i<3; i++) newDeck.push({color:'wild', value:'draw5'});
+                for(let i=0; i<3; i++) newDeck.push({color:'wild', value:'draw10'});
+                for(let i=0; i<2; i++) newDeck.push({color:'wild', value:'draw50'});
+                for(let i=0; i<2; i++) newDeck.push({color:'wild', value:'draw100'});
+                newDeck.push({color:'wild', value:'draw500'});
+                newDeck.push({color:'wild', value:'draw1000'});
             }
             if(selectedMode === 'bomb') for(let i=0; i<4; i++) newDeck.push({color:'wild', value:'bomb'});
             if(selectedMode === 'swap') for(let i=0; i<4; i++) newDeck.push({color:'wild', value:'swap'});
@@ -1367,15 +1371,18 @@
             if(!selCard || !isCardPlayable(selCard)) return;
 
             // 같은 숫자/기호 다중 제출
-            const matchCards = hand.filter(c => c.value === selCard.value);
+            // [FIX] 클릭한 카드가 무조건 최상단(마지막)이 되도록 정렬하여 의도치 않은 색상 변경 완벽 방지
+            const otherMatches = hand.filter((c, i) => c.value === selCard.value && i !== idx);
+            const finalMatches = [...otherMatches, selCard];
+            
             players[pIdx] = hand.filter(c => c.value !== selCard.value);
             playCardSound();
-            matchCards.forEach(c => discardPile.push(c));
+            finalMatches.forEach(c => discardPile.push(c));
             updateUI();
 
-            const lastCard = matchCards[matchCards.length-1];
+            const lastCard = selCard; // 내가 클릭한 카드가 무조건 기준이 됨!
             if(lastCard.color === 'wild') {
-                pendingWildCard = { card: lastCard, count: matchCards.length, playerIdx: pIdx };
+                pendingWildCard = { card: lastCard, count: finalMatches.length, playerIdx: pIdx };
                 if (playMode === 'online' && isOnlineHost && pIdx !== 0) {
                     // 게스트가 와일드 카드를 냈을 때 해당 게스트에게 색상 선택 요청
                     const guestId = onlinePlayersList[pIdx].id;
@@ -1494,15 +1501,22 @@
             hand.forEach((c, idx) => { if(isCardPlayable(c)) playableIndices.push(idx); });
 
             if(playableIndices.length > 0) {
-                const sel = hand[playableIndices[Math.floor(Math.random()*playableIndices.length)]];
-                const match = hand.filter(c => c.value === sel.value);
+                const selIdx = playableIndices[Math.floor(Math.random()*playableIndices.length)];
+                const sel = hand[selIdx];
+                
+                // [FIX] 봇도 다중 제출 시 선택된 카드를 마지막에 쌓도록 보정
+                const otherMatches = hand.filter((c, i) => c.value === sel.value && i !== selIdx);
+                const finalMatches = [...otherMatches, sel];
+
                 players[currentPlayer] = hand.filter(c => c.value !== sel.value);
                 playCardSound();
-                match.forEach(c => discardPile.push(c));
-                const lc = match[match.length-1];
+                finalMatches.forEach(c => discardPile.push(c));
+                
+                const lc = sel;
                 if(lc.color === 'wild') activeColor = ['red','blue','green','yellow'][Math.floor(Math.random()*4)];
                 else activeColor = lc.color;
-                processEffectAndNext(lc, match.length);
+                
+                processEffectAndNext(lc, finalMatches.length);
             } else {
                 if(accumulatedDrawPenalty > 0) { const p = accumulatedDrawPenalty; accumulatedDrawPenalty = 0; drawCards(currentPlayer, p); }
                 else drawCards(currentPlayer, 1);
