@@ -179,6 +179,11 @@
 </head>
 <body class="font-sans text-white h-screen w-screen overflow-hidden flex flex-col justify-between relative">
 
+    <!-- 📺 전체화면 토글 버튼 (우측 상단 고정) -->
+    <button id="btn-fullscreen" class="fixed top-4 right-4 z-[100] bg-black/50 hover:bg-black/80 text-white w-10 h-10 rounded-full flex items-center justify-center border border-slate-600/50 shadow-lg backdrop-blur-sm transition-all">
+        <i class="fa-solid fa-expand"></i>
+    </button>
+
     <!-- 사이렌 반짝임 -->
     <div id="overlay-siren" class="fixed inset-0 pointer-events-none z-40 hidden"></div>
 
@@ -1396,7 +1401,7 @@
                 return;
             }
             activeColor = lastCard.color;
-            processEffectAndNext(lastCard, matchCards.length);
+            processEffectAndNext(lastCard, finalMatches.length);
         }
 
         document.querySelectorAll('.btn-select-color').forEach(btn => {
@@ -1547,6 +1552,28 @@
             playCardSound(); speakText("원 카드 게임에 오신 것을 환영합니다.");
             setTimeout(() => { document.getElementById('intro-overlay').classList.add('hidden'); }, 1500);
         };
+
+        // --- 전체화면 기능 ---
+        document.getElementById('btn-fullscreen').onclick = () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    showMessage("전체화면을 지원하지 않는 브라우저입니다.");
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        };
+
+        document.addEventListener('fullscreenchange', () => {
+            const icon = document.querySelector('#btn-fullscreen i');
+            if (document.fullscreenElement) {
+                icon.className = 'fa-solid fa-compress'; // 축소 아이콘으로 변경
+            } else {
+                icon.className = 'fa-solid fa-expand'; // 확대 아이콘으로 변경
+            }
+        });
     </script>
 </body>
 </html>
